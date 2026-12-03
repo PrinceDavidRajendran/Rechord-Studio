@@ -646,6 +646,63 @@ def _pdf_pages(doc):
     return pages
 
 
+# -------------------------------------------------------------- static ---
+
+_STATIC_MIME = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".woff2": "font/woff2",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+}
+
+
+def _web_roots():
+    here = os.path.dirname(os.path.abspath(__file__))
+    return [os.path.normpath(os.path.join(here, "..", "chordsheet", "web")),
+            os.path.normpath(os.path.join(os.getcwd(), "chordsheet", "web")),
+            os.path.normpath(os.path.join(os.getcwd(), "web"))]
+
+
+def _serve_static(path, method):
+    """Serve the frontend from the bundled chordsheet/web copy.
+
+    The single-app runtime routes every path (including / and
+    /index.html) to this function, so static files must be served here
+    as well as from the CDN. Returns None when no file matches."""
+    rel = (path or "/").split("?", 1)[0]
+    if rel in ("", "/"):
+        rel = "/index.html"
+    # URL-space normalization (NOT os.path.normpath: on Windows that turns
+    # "/" into backslashes, which breaks joins and traversal checks).
+    segs = [s for s in rel.split("/") if s not in ("", ".")]
+    if not segs or any(s == ".." for s in segs):
+        return None
+    for root in _web_roots():
+        target = os.path.join(root, *segs)
+        try:
+            if not os.path.isfile(target):
+                continue
+            if os.path.commonpath([os.path.abspath(target),
+                                    os.path.abspath(root)]) != os.path.abspath(root):
+                continue
+            with open(target, "rb") as f:
+                data = f.read()
+        except OSError:
+            continue
+        ext = os.path.splitext(target)[1].lower()
+        ctype = _STATIC_MIME.get(ext, "application/octet-stream")
+        cc = "no-store" if ext == ".html" else "public, max-age=3600"
+        body = b"" if method == "HEAD" else data
+        return 200, {"Content-Type": ctype, "Content-Length": str(len(data)),
+                     "Cache-Control": cc}, body
+    return None
+
+
 # -------------------------------------------------------------- routing ---
 
 # Path routing (primary). Accepts BOTH the rewritten form (/api/app.py/…)
@@ -1187,8 +1244,18 @@ def _dispatch(method, query, headers, body, host, proto, path=""):
             if chars < 120 or nlines < 3:
                 return _json(200, {"needs_ocr": True, "chars": chars, "lines": nlines})
             return _json(200, {"pages": pages})
-        if method == "GET" and op == "index":
+        if method in ("GET", "HEAD") and op == "index":
+            # Site root: the frontend, not JSON (the runtime routes / here).
+            static = _serve_static("/index.html", method)
+            if static is not None:
+                return static
             return _json(200, {"ok": True, "service": "rechord-api"})
+        if method in ("GET", "HEAD") and not op:
+            # Frontend asset (or / itself): the runtime routes static-looking
+            # paths here too, so serve them from the bundled web copy.
+            static = _serve_static(path, method)
+            if static is not None:
+                return static
         return _json(404, {"error": f"unknown op (path={path!r})"})
     except Exception as exc:  # noqa: BLE001 — surfaced as JSON
         return _json(500, {"error": f"request failed: {exc}"})
