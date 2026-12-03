@@ -1,0 +1,24 @@
+# Vercel Python runtime config.
+# The CLI no longer auto-detects multiple api/*.py handlers, so each
+# serverless function entrypoint is declared explicitly here (the
+# "module:variable" form from the PYTHON_ENTRYPOINT_NOT_FOUND error).
+# Node functions (api/health.js, api/ocr.js) are detected automatically
+# and need no entry here. Do not delete this file — the build fails
+# without it.
+[project]
+name = "rechord-studio"
+version = "1.0.0"
+description = "ReChord Studio serverless API (storage, auth, pCloud, PDF)"
+requires-python = ">= 3.12"
+dependencies = [
+  "pymupdf",
+  "pymongo",
+  "cryptography",
+]
+
+[tool.vercel]
+entrypoint = [
+  "api.pcloud:handler",
+  "api.pdf:handler",
+  "api.store:handler",
+]
