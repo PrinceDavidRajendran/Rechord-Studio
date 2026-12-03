@@ -1,7 +1,7 @@
-# Vercel Python runtime config.
-# The CLI no longer auto-detects multiple api/*.py handlers, so each
-# serverless function entrypoint is declared explicitly here (the
-# "module:variable" form from the PYTHON_ENTRYPOINT_NOT_FOUND error).
+# Vercel Python runtime config: one ASGI app serves the whole Python API
+# (storage, auth, pCloud, PDF). The new runtime loads a single top-level
+# `app` object and routes every request to it — per-file
+# BaseHTTPRequestHandler classes are no longer supported.
 # Node functions (api/health.js, api/ocr.js) are detected automatically
 # and need no entry here. Do not delete this file — the build fails
 # without it.
@@ -17,8 +17,4 @@ dependencies = [
 ]
 
 [tool.vercel]
-entrypoint = [
-  "api.pcloud:handler",
-  "api.pdf:handler",
-  "api.store:handler",
-]
+entrypoint = "api.app:app"

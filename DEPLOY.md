@@ -8,10 +8,10 @@ as the local server.
 | Piece | Local | Vercel |
 |---|---|---|
 | Web UI | `chordsheet/web/` via `server.py` | static output (`outputDirectory`) |
-| Login / users | `server.py` + `auth_store.py` | `api/store.py` (same scheme, lazy-seeds) |
+| Login / users | `server.py` + `auth_store.py` | `api/app.py` (same scheme, lazy-seeds) |
 | Songs / projects / attachments | MongoDB or `./songs`, `./projects`, `./attachments` | deployment MongoDB (required for login mode) |
-| pCloud import | `server.py` + `pcloud_mcp.py` (token in `.pcloud.json`) | `api/pcloud.py` (tokens per-user in Mongo) |
-| PDF text layer | `server.py` + PyMuPDF | `api/pdf.py` (PyMuPDF on serverless) |
+| pCloud import | `server.py` + `pcloud_mcp.py` (token in `.pcloud.json`) | `api/app.py` (tokens per-user in Mongo) |
+| PDF text layer | `server.py` + PyMuPDF | `api/app.py` (PyMuPDF on serverless) |
 | Scanned-PDF OCR | `ocr_service_musespark.py` + opencode CLI | `api/ocr.js` → OpenCode Go gateway, page-by-page from the browser |
 
 Without `MONGO_URL`/`MONGODB_URI` the deployment falls back to the old
@@ -23,7 +23,7 @@ screen and each user gets an isolated server-side library.
 
 1. Vercel dashboard → your project → **Storage** → **Create Database** → MongoDB.
 2. Connect it to the project. Vercel adds `MONGODB_URI` to the project env
-   vars automatically (`api/store.py` reads `MONGO_URL` first, then
+   vars automatically (`api/app.py` reads `MONGO_URL` first, then
    `MONGODB_URI`; optional `RECHORD_DB`, default `RECHORD_DB`).
 3. No collections to create — indexes and the dummy accounts are created
    on first request.
