@@ -25,6 +25,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import secrets
 
 
@@ -35,6 +36,14 @@ class UndecryptableError(RuntimeError):
 def key_bytes() -> bytes | None:
     """Raw 32-byte key, None when unset. Raises ValueError when malformed."""
     raw = os.environ.get("PCLOUD_KEY", "").strip()
+    if not raw:
+        return None
+    # Tolerate copy-paste artifacts: surrounding quotes and/or a KEY=...
+    # prefix, in any order (quotes may wrap the whole KEY=... assignment).
+    for _ in range(2):
+        raw = raw.strip().strip("\"'")
+        raw = re.sub(r"^(PCLOUD_KEY\s*=\s*)", "", raw,
+                     flags=re.IGNORECASE).strip()
     if not raw:
         return None
     try:

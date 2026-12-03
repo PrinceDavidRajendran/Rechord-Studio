@@ -129,6 +129,14 @@ def _key_bytes():
     raw = os.environ.get("PCLOUD_KEY", "").strip()
     if not raw:
         return None
+    # Tolerate copy-paste artifacts: surrounding quotes and/or a KEY=...
+    # prefix, in any order (quotes may wrap the whole KEY=... assignment).
+    for _ in range(2):
+        raw = raw.strip().strip("\"'")
+        raw = re.sub(r"^(PCLOUD_KEY\s*=\s*)", "", raw,
+                     flags=re.IGNORECASE).strip()
+    if not raw:
+        return None
     try:
         key = base64.b64decode(raw, validate=True)
     except Exception:
@@ -324,7 +332,10 @@ class _Pcloud:
     def _load(self):
         try:
             return _unprotect(self._load_raw())
-        except UndecryptableError:
+        except (UndecryptableError, ValueError) as exc:
+            # Missing/changed/invalid key or tampered blob: act disconnected
+            # so the user reconnects, instead of crashing every pCloud call.
+            print(f"  [pcloud] stored tokens unreadable ({exc}) — reconnect required")
             return {}
 
     def _save(self, data):

@@ -96,7 +96,7 @@ class PcloudMCP:
     def _load(self):
         try:
             return _unprotect(self._load_raw())
-        except _UndecryptableError as exc:
+        except (_UndecryptableError, ValueError) as exc:
             # Key missing/changed or tampered blob: act disconnected so the
             # user reconnects, instead of crashing every pCloud call.
             print(f"  [pcloud] stored tokens unreadable ({exc}) — reconnect required")
