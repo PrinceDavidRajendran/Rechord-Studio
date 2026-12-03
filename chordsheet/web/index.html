@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReChord Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect width='30' height='30' rx='9' fill='%23034694'/%3E%3Cg fill='%23F7C948'%3E%3Ccircle cx='9' cy='9' r='2.2'/%3E%3Ccircle cx='21' cy='9' r='2.2'/%3E%3Ccircle cx='15' cy='15' r='2.2'/%3E%3Ccircle cx='9' cy='21' r='2.2'/%3E%3Ccircle cx='21' cy='21' r='2.2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=32">
+</head>
+<body data-view="project" data-theme="studio">
+<div class="app">
+  <header class="card top">
+    <div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#034694"></rect><g fill="#F7C948"><circle cx="9" cy="9" r="2.2"></circle><circle cx="21" cy="9" r="2.2"></circle><circle cx="15" cy="15" r="2.2"></circle><circle cx="9" cy="21" r="2.2"></circle><circle cx="21" cy="21" r="2.2"></circle></g></svg>ReChord</div>
+
+    <div class="bar song-only">
+      <button id="btn-back-project" class="btn" title="Back to the project setlist" hidden>← Project</button>
+      <input id="song-title" class="ttl" placeholder="Untitled song" spellcheck="false" autocomplete="off" aria-label="Song title">
+      <div class="seg" role="group" aria-label="View">
+        <button id="seg-source" type="button" aria-pressed="false">Source</button><button id="seg-split" type="button" class="on" aria-pressed="true">Split</button><button id="seg-chart" type="button" aria-pressed="false">Chart</button>
+      </div>
+      <button id="btn-export-cho" class="btn" title="Download ChordPro file">.cho</button>
+      <button id="btn-export-txt" class="btn" title="Download classic text">.txt</button>
+      <button id="btn-print" class="btn" title="Print or save as PDF">Print</button>
+      <button id="btn-save" class="btn solid">Save</button>
+    </div>
+
+    <div class="bar project-only" hidden>
+      <button id="btn-new-project" class="btn">+ New project</button>
+      <input id="project-title" class="ttl" placeholder="Untitled project" spellcheck="false" autocomplete="off" aria-label="Project title">
+      <button id="btn-present" class="btn gold" title="Open the live presentation mode for this set">▶ Present</button>
+      <button id="btn-export-project-cho" class="btn" title="Download the combined set as one ChordPro file">.cho</button>
+      <button id="btn-print-project" class="btn" title="Print or save the combined set as PDF">Print set</button>
+      <button id="btn-save-project" class="btn solid" title="Keep this session updated (cleared on logout)">Save project</button>
+    </div>
+
+    <div class="userbox" id="userbox" hidden>
+      <span class="chip user-chip" id="user-chip" title="Signed in"></span>
+      <button id="btn-users" class="btn sm" hidden title="Manage users (admin)">Users</button>
+      <button id="btn-passwd" class="btn sm ghost" title="Change your password">Password</button>
+      <button id="btn-logout" class="btn sm" title="Sign out">Logout</button>
+    </div>
+  </header>
+
+  <div class="body">
+    <main class="stage">
+      <!-- song workspace -->
+      <div class="ws" id="workspace">
+        <section class="desk" aria-label="Chart">
+          <div class="tools sub">
+            <select id="look" title="Page appearance" aria-label="Page appearance">
+              <option value="studio">Studio · flowing columns</option>
+              <option value="pdf">PDF look · original fonts</option>
+              <option value="mono">Monospace</option>
+            </select>
+            <button id="btn-mode" class="btn ghost sm">Preview only</button>
+            <button id="btn-snap" class="btn ghost sm" title="Move every chord to the start of its word">Snap to words</button>
+          <button id="btn-add-chord" class="btn ghost sm" title="Insert a chord at the text caret (Ctrl+K)">+ Chord</button>
+            <button id="btn-nochords" class="btn ghost sm" title="Hide chords for lyric-only printing">Lyrics only</button>
+            <button id="btn-theme" class="btn ghost sm" title="Studio paper for rehearsal, low-glare Stage for performance">Stage mode</button>
+            <label class="zoom">Zoom <input id="font-size" type="range" min="50" max="170" value="100"><span id="zoom-val">100%</span></label>
+            <span id="page-count" class="meta-line"></span>
+          </div>
+          <div class="tools sub stylebar" aria-label="Text style">
+            <select id="style-font" title="Lyric & chord typeface (saved into the song)" aria-label="Typeface">
+              <option value="Arial">Arial</option>
+              <option value="Calibri">Calibri</option>
+              <option value="Times New Roman">Times New Roman</option>
+              <option value="Georgia">Georgia</option>
+              <option value="Verdana">Verdana</option>
+            </select>
+            <span class="style-grp" title="Lyric & chord size in points (saved into the song)">
+              <span class="style-lab">Text</span>
+              <button id="btn-body-down" class="btn ghost sm step" title="Smaller lyrics & chords">A−</button>
+              <span id="body-size-val" class="style-val">–</span>
+              <button id="btn-body-up" class="btn ghost sm step" title="Bigger lyrics & chords">A+</button>
+            </span>
+            <span class="style-grp" title="Song title size in points">
+              <span class="style-lab">Title</span>
+              <button id="btn-title-down" class="btn ghost sm step" title="Smaller title">A−</button>
+              <span id="title-size-val" class="style-val">–</span>
+              <button id="btn-title-up" class="btn ghost sm step" title="Bigger title">A+</button>
+            </span>
+            <span class="style-grp" title="Distance between lines">
+              <span class="style-lab">Spacing</span>
+              <button id="btn-pitch-down" class="btn ghost sm step" title="Tighter lines">−</button>
+              <span id="pitch-val" class="style-val">–</span>
+              <button id="btn-pitch-up" class="btn ghost sm step" title="Roomier lines">+</button>
+            </span>
+            <button id="btn-template" class="btn ghost sm" title="Reset typeface, sizes and margins to the ReChord template standard">Template</button>
+            <span class="edit-hint" title="Type right in the chart — it works like a word processor. Drag a chord to move it (even to another line), click it to rename, Alt+arrows nudge it, Shift+Alt jumps by word.">drag chords to move · click to rename · Ctrl+K adds a chord ✎</span>
+          </div>
+          <div id="preview" class="sheet"></div>
+          <div class="chips"><span class="lab">Chords</span><span id="chord-summary" style="display:contents"></span></div>
+        </section>
+
+        <aside class="sidecol">
+          <section class="card key" aria-label="Transpose">
+            <div class="key-top"><p class="lab">Current key</p><p class="lab">Transpose</p></div>
+            <div id="key-now" class="big" aria-label="Current key">–</div>
+            <div class="key-row">
+              <button id="btn-down" class="round" aria-label="Transpose down" title="Down one semitone">−</button>
+              <button id="btn-up" class="round" aria-label="Transpose up" title="Up one semitone">+</button>
+              <label class="to">To <select id="target-key" title="Transpose to key" aria-label="Transpose to key"></select></label>
+              <button id="btn-to-key" class="btn lime">Go</button>
+            </div>
+            <div class="key-row">
+              <select id="accidentals" title="Chord spelling" aria-label="Chord spelling">
+                <option value="auto">Auto ♯♭</option>
+                <option value="sharp">Sharps ♯</option>
+                <option value="flat">Flats ♭</option>
+              </select>
+              <button id="btn-reset" class="btn key-ghost" title="Back to the key it was imported in">Original key</button>
+            </div>
+            <div class="key-row num-ctl">
+              <span class="lab" style="color:#fff;opacity:.8">Show</span>
+              <div class="seg" role="group" aria-label="Chord display">
+                <button id="btn-num-chords" class="seg-btn" title="Letter chords only">Chords</button>
+                <button id="btn-num-both" class="seg-btn" title="Roman numerals above the chords">C + I</button>
+                <button id="btn-num-roman" class="seg-btn" title="Roman numerals replace the chords (key-independent chart)">I V vi</button>
+              </div>
+            </div>
+            <div id="num-hint" class="hint" hidden>Numerals need a key — add {key: …} in the editor.</div>
+          </section>
+
+          <section class="card src" aria-label="Source">
+            <p class="lab">Source · ChordPro</p>
+            <div class="editor-wrap">
+              <pre id="editor-hl" aria-hidden="true"><code id="editor-hl-code"></code></pre>
+              <textarea id="editor" spellcheck="false" wrap="off" placeholder="{title: My song}&#10;{key: D}&#10;&#10;Verse 1:&#10;[D]Type lyrics here, put [G]chords in [A]brackets."></textarea>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <!-- project workspace -->
+      <div class="ws project-ws" id="projectview" hidden>
+        <section class="card list project-src" aria-label="Project setlist">
+          <div class="hd"><h2>Setlist</h2><span id="project-hint" class="chip"></span></div>
+          <div id="entry-list"></div>
+          <div>
+            <p class="lab">Add songs</p>
+            <div class="tiles">
+              <button class="tile" id="btn-import-project-pdf" title="Select one or more PDFs"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path><path d="M12 11v6m-3-3 3 3 3-3"></path></svg><b>Import PDF</b><span>Detect the chords and make the song editable</span></button>
+              <button class="tile" id="btn-ocr-project-pdf" title="Force OCR via the local Unlimited-OCR-2 service"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"></path><path d="M8 12h8"></path></svg><b>OCR PDF</b><span>For scans and photos of sheets</span></button>
+              <button class="tile" id="btn-attach-pdf" title="Attach the original PDF pages unedited"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17.5a2 2 0 0 1-3-3l7.5-7.5"></path></svg><b>Attach as-is</b><span>Keep the PDF exactly as it is</span></button>
+              <button class="tile" id="btn-pcloud-project" title="Pick files straight from your pCloud"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"></path></svg><b>pCloud</b><span>Pick files straight from your cloud</span></button>
+            </div>
+          </div>
+          <div>
+            <p class="lab">Projects <span id="project-count"></span></p>
+            <ul id="project-list"></ul>
+          </div>
+          <div class="set-foot">
+            <span id="save-state" class="save-state" data-dirty="false"><i></i><b>Not saved</b></span>
+            <button id="btn-delete" class="btn ghost danger sm">Delete</button>
+          </div>
+        </section>
+        <section class="desk pv" aria-label="Combined preview">
+          <div class="hd"><h2>Preview</h2><span id="project-meta" class="chip"></span><label class="sw" title="Include a cover page in the set"><span>Cover page</span><input type="checkbox" id="project-cover" checked><i></i></label><label class="sw" title="Show small-print credits (Music & Lyrics by …) under each song"><span>Credits</span><input type="checkbox" id="project-credits" checked><i></i></label></div>
+          <div id="project-preview" class="sheet"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="login-screen" hidden>
+  <form class="login-card" id="login-form" autocomplete="off">
+    <div class="login-logo"><svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#034694"></rect><g fill="#F7C948"><circle cx="9" cy="9" r="2.2"></circle><circle cx="21" cy="9" r="2.2"></circle><circle cx="15" cy="15" r="2.2"></circle><circle cx="9" cy="21" r="2.2"></circle><circle cx="21" cy="21" r="2.2"></circle></g></svg><b>ReChord</b></div>
+    <h2>Sign in</h2>
+    <p class="muted">Your songs and sets are private to your account.</p>
+    <label class="field">Username
+      <input id="login-user" class="search" autocomplete="username" spellcheck="false" placeholder="e.g. admin">
+    </label>
+    <label class="field">Password
+      <input id="login-pass" class="search" type="password" autocomplete="current-password" placeholder="••••••">
+    </label>
+    <p class="login-err" id="login-err" hidden></p>
+    <button class="btn solid login-go" type="submit">Sign in</button>
+
+  </form>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<input type="file" id="file-pdf" accept="application/pdf" multiple hidden>
+<input type="file" id="file-ocr" accept="application/pdf" multiple hidden>
+<input type="file" id="file-attach" accept="application/pdf" multiple hidden>
+
+<dialog id="attach-dialog">
+  <h3>Attach PDF as-is</h3>
+  <p class="muted" id="attach-desc">Pages will be included in the set exactly as printed — chords cannot be transposed.</p>
+  <div class="attach-file"><span id="attach-name"></span></div>
+  <label class="attach-key">Key (optional — shown on the setlist cover)
+    <select id="attach-key"></select>
+  </label>
+  <div class="dialog-actions">
+    <button id="attach-confirm" class="btn solid">Attach PDF</button>
+    <button id="attach-cancel" class="btn ghost">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="pcloud-dialog">
+  <h3>pCloud chord sheets</h3>
+  <p class="muted" id="pcloud-status">Checking connection…</p>
+  <div class="dialog-actions" id="pcloud-auth-row">
+    <button id="pcloud-connect" class="btn solid">Connect pCloud</button>
+    <button id="pcloud-disconnect" class="btn ghost">Disconnect</button>
+  </div>
+  <div id="pcloud-search-row" class="pcloud-search" hidden>
+    <input id="pcloud-q" class="search" placeholder="Song title or words — e.g. amazing grace" autocomplete="off" spellcheck="false" aria-label="Search pCloud">
+    <button id="pcloud-search" class="btn solid">Search</button>
+  </div>
+  <div id="pcloud-results"></div>
+  <div class="dialog-actions">
+    <button id="pcloud-close" class="btn ghost">Close</button>
+  </div>
+</dialog>
+
+<dialog id="users-dialog">
+  <h3>Users</h3>
+  <p class="muted">Admins only. Each user gets an isolated library and projects. Resetting a password signs that user out everywhere.</p>
+  <div id="users-list"></div>
+  <div class="user-new">
+    <input id="new-username" class="search" placeholder="new username" autocomplete="off" spellcheck="false">
+    <input id="new-password" class="search" type="password" placeholder="password (min 6)" autocomplete="new-password">
+    <select id="new-role" title="Role">
+      <option value="user">user</option>
+      <option value="admin">admin</option>
+    </select>
+    <button id="btn-user-create" class="btn solid sm">Add user</button>
+  </div>
+  <div class="dialog-actions">
+    <button id="users-close" class="btn ghost">Close</button>
+  </div>
+</dialog>
+
+<dialog id="passwd-dialog">
+  <h3>Change password</h3>
+  <p class="muted" id="passwd-who"></p>
+  <label class="field">Current password
+    <input id="passwd-current" class="search" type="password" autocomplete="current-password">
+  </label>
+  <label class="field">New password (min 6 characters)
+    <input id="passwd-new" class="search" type="password" autocomplete="new-password">
+  </label>
+  <div class="dialog-actions">
+    <button id="passwd-save" class="btn solid">Save</button>
+    <button id="passwd-cancel" class="btn ghost">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="variant-dialog">
+  <h3>Several key columns found</h3>
+  <p class="muted">This PDF prints the song in more than one key. Pick the one to import — you can transpose afterwards.</p>
+  <div id="variant-list"></div>
+  <button id="variant-cancel" class="btn ghost">Cancel</button>
+</dialog>
+
+<div id="present" class="present" hidden role="dialog" aria-modal="true" aria-label="Presentation mode">
+  <header class="present-bar">
+    <button id="present-exit" class="present-pill">✕ Exit</button>
+    <p id="present-pos" class="present-cap"></p>
+    <div id="present-set" class="present-set" role="group" aria-label="Setlist"></div>
+    <div class="present-sz" role="group" aria-label="Text size">
+      <button id="present-smaller" aria-label="Smaller text">A−</button>
+      <button id="present-larger" aria-label="Larger text">A+</button>
+    </div>
+  </header>
+  <main class="present-stage">
+    <button id="present-prev" class="present-peek" aria-label="Previous song"><b>‹</b><span id="present-prev-label"></span><b style="opacity:0">‹</b></button>
+    <article id="present-paper" class="present-paper" aria-live="polite"><div id="present-sheet"></div></article>
+    <button id="present-next" class="present-peek" aria-label="Next song"><b>›</b><span id="present-next-label"></span><b style="opacity:0">›</b></button>
+  </main>
+  <footer class="present-dock">
+    <div class="present-kb">
+      <button id="present-down" class="present-rd" aria-label="Down one semitone">−</button>
+      <div class="present-kv"><b id="present-key">–</b><span id="present-was" class="present-cap"></span></div>
+      <button id="present-up" class="present-rd" aria-label="Up one semitone">+</button>
+    </div>
+    <div class="present-keys-wrap">
+      <p class="present-cap" style="margin:0 0 8px">Tap a key · chords change instantly · dashed = original</p>
+      <div id="present-keys" class="present-keys" role="group" aria-label="Key"></div>
+    </div>
+    <div class="present-nx">
+      <button id="present-prev-song" class="present-rd" aria-label="Previous song">‹</button>
+      <button id="present-next-btn" class="present-nxb"><small>Next song</small><strong id="present-next-btn-label"></strong></button>
+    </div>
+  </footer>
+</div>
+
+<script src="auth.js?v=2"></script>
+<script src="cloud-store.js?v=30"></script>
+<script src="ocr-cloud.js?v=29"></script>
+<script type="module" src="app.js?v=31"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# ---------- secrets: never commit ----------
+.pcloud.json
+.pcloud-*.json
+users.json
+sessions.json
+*.pem
+*.key
+.env
+.env.*
+
+# ---------- runtime data (per-user libraries, sessions, uploads) ----------
+chordsheet/songs/
+chordsheet/projects/
+chordsheet/attachments/
+*.log
+chordsheet/web/backup/
+*.bak
+
+# ---------- personal / copyrighted imports (keep local) ----------
+*.pdf
+*.png
+*.jpg
+*.jpeg
+
+# ---------- python ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ---------- vercel / editors / OS ----------
+.vercel/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
