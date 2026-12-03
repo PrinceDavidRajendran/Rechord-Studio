@@ -6,6 +6,7 @@
     "api/app.py": { "maxDuration": 60, "memory": 1024 }
   },
   "rewrites": [
+    { "source": "/", "destination": "/index.html" },
     { "source": "/api/song/:name", "destination": "/api/app.py/song/:name" },
     { "source": "/api/songs", "destination": "/api/app.py/songs" },
     { "source": "/api/project/:name", "destination": "/api/app.py/project/:name" },
