@@ -648,15 +648,16 @@ def _pdf_pages(doc):
 
 # -------------------------------------------------------------- routing ---
 
-# Path-suffix routing (primary). Vercel rewrites map each pretty /api/* URL
-# to /api/app.py/<suffix>; this table derives (op, params) from the suffix
-# so routing never depends on destination query strings surviving rewrites.
-# A literal ?op= query still wins when present (direct calls, old rewrites).
-_PATH_OPS = {
+# Path routing (primary). Accepts BOTH the rewritten form (/api/app.py/…)
+# and the original pretty form (/api/songs, /api/auth/login, …) because
+# depending on runtime behavior either may arrive in scope["path"].
+# A literal ?op= query still wins when present (direct calls).
+_EXACT_OPS = {
     "": "index",
     "songs": "songs",
     "projects": "projects",
     "pdf": "pdf",
+    "attach": "attach-upload",  # ?project= rides in the original query
     "auth/login": "auth-login",
     "auth/logout": "auth-logout",
     "auth/me": "auth-me",
@@ -676,42 +677,40 @@ _PATH_OPS = {
 }
 
 
+_PREFIX_OPS = [
+    # (prefix after /api[/app.py]/, op, param keys for the segments)
+    ("song/", "song", ["name"]),
+    ("project/", "project", ["name"]),
+    ("admin/users/", "admin-delete", ["name"]),
+    ("attach-page/", "attach-page", ["project", "file"]),
+    ("attach-upload/", "attach-upload", ["project"]),
+    ("attach/", "attach-page", ["project", "file"]),
+]
+
+
 def _resolve_op(path, query):
     """Returns (op, query-with-path-params-merged)."""
+    query = {k: list(v) for k, v in query.items()}
     op = (query.get("op", [""])[0] or "").strip()
     if op:
         return op, query
-    suffix = urllib.parse.unquote(path or "")
-    for prefix in ("/api/app.py/", "/api/app.py", "api/app.py/", "api/app.py"):
-        if suffix == prefix.rstrip("/"):
-            suffix = ""
+    p = urllib.parse.unquote(path or "").strip()
+    for prefix in ("/api/app.py", "/api"):
+        if p == prefix:
+            p = ""
             break
-        if suffix.startswith(prefix):
-            suffix = suffix[len(prefix):]
+        if p.startswith(prefix + "/"):
+            p = p[len(prefix) + 1:]
             break
-    else:
-        # Not our function path (shouldn't happen behind rewrites).
-        return "", query
-    suffix = suffix.strip("/")
-    query = {k: list(v) for k, v in query.items()}
-
-    def take(rest, key):
-        seg, _, rest2 = rest.partition("/")
-        query.setdefault(key, [seg])
-        return rest2
-    if suffix in _PATH_OPS:
-        return _PATH_OPS[suffix], query
-    for head, op, keys in (
-            ("song/", "song", ["name"]),
-            ("project/", "project", ["name"]),
-            ("admin/users/", "admin-delete", ["name"]),
-            ("attach-page/", "attach-page", ["project", "file"]),
-            ("attach-upload/", "attach-upload", ["project"]),
-    ):
-        if suffix.startswith(head):
-            rest = suffix[len(head):]
+    p = p.strip("/")
+    if p in _EXACT_OPS:
+        return _EXACT_OPS[p], query
+    for head, op, keys in _PREFIX_OPS:
+        if p.startswith(head) and len(p) > len(head):
+            rest = p[len(head):]
             for key in keys:
-                rest = take(rest, key)
+                seg, _, rest = rest.partition("/")
+                query.setdefault(key, [seg])
             return op, query
     return "", query
 
@@ -1190,7 +1189,7 @@ def _dispatch(method, query, headers, body, host, proto, path=""):
             return _json(200, {"pages": pages})
         if method == "GET" and op == "index":
             return _json(200, {"ok": True, "service": "rechord-api"})
-        return _json(404, {"error": "unknown op"})
+        return _json(404, {"error": f"unknown op (path={path!r})"})
     except Exception as exc:  # noqa: BLE001 — surfaced as JSON
         return _json(500, {"error": f"request failed: {exc}"})
 
