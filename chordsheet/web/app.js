@@ -2765,7 +2765,7 @@ function init() {
  * setlist entries (session state), so exiting shows the played keys.
  */
 const PRESENT_KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const present = { idx: 0, scale: 1 };
+const present = { idx: 0, scale: 1, keysOpen: true };
 let presentToken = 0;
 
 function presentEntries() {
@@ -2781,6 +2781,14 @@ function openPresent() {
   present.idx = Math.min(Math.max(present.idx, 0), entries.length - 1) || 0;
   if (!entries.length || present.idx >= entries.length) present.idx = 0;
   present.scale = 1;
+  // Small screens start with the key grid collapsed so the chord sheet
+  // owns the viewport; an explicit choice is remembered across sessions.
+  let savedKeys = null;
+  try { savedKeys = localStorage.getItem('rechord.present.keys'); } catch { /* ignore */ }
+  present.keysOpen = savedKeys == null
+    ? (window.innerWidth > 640 && window.innerHeight > 500)
+    : savedKeys === '1';
+  applyPresentKeys();
   $('present').hidden = false;
   document.body.classList.add('presenting');
   document.addEventListener('keydown', presentKeydown);
@@ -2832,6 +2840,23 @@ function wirePresent() {
   on('present-up', () => shiftPresent(1));
   on('present-smaller', () => nudgePresentScale(1 / 1.12));
   on('present-larger', () => nudgePresentScale(1.12));
+  on('present-keys-toggle', () => {
+    present.keysOpen = !present.keysOpen;
+    applyPresentKeys();
+  });
+}
+
+/** Show/hide the 12-key grid (transpose + song nav stay visible). */
+function applyPresentKeys() {
+  const open = !!present.keysOpen;
+  const root = $('present');
+  if (root) root.classList.toggle('keys-collapsed', !open);
+  const t = $('present-keys-toggle');
+  if (t) {
+    t.setAttribute('aria-expanded', open ? 'true' : 'false');
+    t.innerHTML = open ? 'Keys &#9662;' : 'Keys &#9656;';
+  }
+  try { localStorage.setItem('rechord.present.keys', open ? '1' : '0'); } catch { /* ignore */ }
 }
 function shiftPresent(n) {
   const entry = presentEntries()[present.idx];

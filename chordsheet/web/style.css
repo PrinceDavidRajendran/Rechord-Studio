@@ -562,15 +562,79 @@ body[data-theme="stage"] .user-chip { background: var(--lime); color: #0A1B3D; }
 .present-nxb:hover { filter: brightness(1.05); }
 .present-nxb:disabled { opacity: .45; cursor: default; filter: none; }
 body.presenting { overflow: hidden; }
+.present button { touch-action: manipulation; } /* no double-tap zoom delay on stage */
+.present-bar { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+.present-dock { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+.present-pill.sm { min-height: 34px; padding: 0 14px; font-size: 13px; }
+.present-keys-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.present.keys-collapsed #present-keys { display: none; }
+.present.keys-collapsed .keys-hint { display: none; }
+.present.keys-collapsed .present-keys-head { margin: 0; justify-content: flex-end; }
+
+/* ---------- presentation: tablets + large phones ---------- */
 @media (max-width: 1000px) {
-  .present-dock { grid-template-columns: 1fr; }
-  .present-paper { padding: 22px; font-size: 19px; }
+  .present-bar { padding: 10px 14px; gap: 10px; }
+  .present-set { margin: 0; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: 100%; padding-bottom: 2px; }
+  .present-dock { grid-template-columns: 1fr; gap: 14px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .present-paper { padding: 22px; font-size: 20px; }
+  .present-paper .stitle { font-size: 34px !important; }
+  .present-paper .skey { font-size: 17px !important; margin-bottom: 14px !important; }
   .present-paper .cols { columns: 1; }
-  .present-stage { grid-template-columns: 1fr; }
+  .present-stage { grid-template-columns: 1fr; padding: 0 12px 12px; }
   .present-peek { display: none; }
-  .present-nxb { min-width: 0; flex: 1; }
-  .present-set { margin: 0; }
+  .present-kb { justify-content: center; gap: 12px; }
+  .present-rd { width: 56px; height: 56px; font-size: 26px; }
+  .present-kv { min-width: 78px; }
+  .present-kv b { font-size: 52px; }
+  .present-ky { min-height: 48px; }
+  .present-nx { gap: 10px; }
+  .present-nxb { min-width: 0; flex: 1; min-height: 62px; }
+  .present-nxb strong { font-size: 18px; }
   .present-keys { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* ---------- presentation: phones ---------- */
+@media (max-width: 640px) {
+  .present-bar { padding: 8px 10px calc(8px); gap: 8px; }
+  .present-pill { min-height: 38px; padding: 0 14px; font-size: 13px; }
+  .present-pos, #present-pos { font-size: 10.5px; }
+  .present-sz button { width: 40px; height: 40px; }
+  .present-st { min-height: 38px; min-width: 0; padding: 0 12px; font-size: 13px; }
+  .present-stage { padding: 0 8px 8px; gap: 8px; }
+  .present-paper { padding: 16px 15px; font-size: 17px; border-radius: 10px; }
+  .present-paper .stitle { font-size: 29px !important; }
+  .present-paper .skey { font-size: 15px !important; margin-bottom: 12px !important; }
+  .present-paper h3.section, .present-paper .section { font-size: 16px !important; }
+  .present-paper .gap { height: 14px; }
+  .present-paper-empty-title { font-size: 29px; }
+  .present-dock { gap: 10px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .present-kb { gap: 10px; }
+  .present-kb .present-rd { width: 48px; height: 48px; font-size: 24px; }
+  .present-kv { min-width: 62px; }
+  .present-kv b { font-size: 38px; }
+  .present-kv span { font-size: 10.5px; }
+  .present-keys-head { margin-bottom: 6px; }
+  .keys-hint { font-size: 10.5px; }
+  .present-keys { gap: 6px; }
+  .present-ky { min-height: 46px; font-size: 14px; border-radius: 10px; }
+  .present-nx .present-rd { width: 48px; height: 48px; font-size: 24px; }
+  .present-nxb { min-height: 56px; padding: 8px 18px; }
+  .present-nxb strong { font-size: 16px; }
+}
+
+/* ---------- presentation: short landscape (phones sideways) ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .present-bar { padding-top: 6px; padding-bottom: 6px; }
+  .present-paper { font-size: 16px; padding: 14px 18px; }
+  .present-paper .stitle { font-size: 26px !important; }
+  .present-dock { gap: 8px; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .present-rd { width: 44px; height: 44px; font-size: 22px; }
+  .present-kv b { font-size: 32px; }
+  .present-kv { min-width: 58px; }
+  .keys-hint, .present-keys-head .present-cap { display: none; }
+  .present-keys-head { margin: 0; }
+  .present-ky { min-height: 40px; }
+  .present-nxb { min-height: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .present-st, .present-ky, .present-rd, .present-peek, .present-nxb, .present-pill { transition: none; }

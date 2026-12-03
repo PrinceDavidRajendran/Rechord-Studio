@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=34">
 </head>
 <body data-view="project" data-theme="studio">
 <div class="app">
@@ -282,7 +282,10 @@
       <button id="present-up" class="present-rd" aria-label="Up one semitone">+</button>
     </div>
     <div class="present-keys-wrap">
-      <p class="present-cap" style="margin:0 0 8px">Tap a key · chords change instantly · dashed = original</p>
+      <div class="present-keys-head">
+        <p class="present-cap keys-hint" style="margin:0">Tap a key · chords change instantly · dashed = original</p>
+        <button id="present-keys-toggle" class="present-pill sm" aria-expanded="true" title="Show or hide the key grid">Keys ▾</button>
+      </div>
       <div id="present-keys" class="present-keys" role="group" aria-label="Key"></div>
     </div>
     <div class="present-nx">
@@ -295,6 +298,6 @@
 <script src="auth.js?v=2"></script>
 <script src="cloud-store.js?v=30"></script>
 <script src="ocr-cloud.js?v=29"></script>
-<script type="module" src="app.js?v=31"></script>
+<script type="module" src="app.js?v=33"></script>
 </body>
 </html>
