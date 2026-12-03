@@ -22,6 +22,30 @@ chordsheet/web/backup/
 *.jpg
 *.jpeg
 
+# ---------- local-only / non-deploy files (kept on disk, not in repo) ----------
+Unlimited-OCR/
+chordsheet/server.py
+chordsheet/mongo_store.py
+chordsheet/auth_store.py
+chordsheet/pdf_extract.py
+chordsheet/ocr_unlimited.py
+chordsheet/musespark_ocr.py
+chordsheet/start.bat
+chordsheet/start-ocr.bat
+chordsheet/package.json
+chordsheet/requirements.txt
+chordsheet/test_*.py
+chordsheet/cdp_auth_test.mjs
+chordsheet/tests/
+chordsheet/tools/
+chordsheet/*Redesign.html
+methods.txt
+music-notation.md
+pcloud-blog.txt
+pcloud-mcp.html
+providers*.ts
+system-one.ts
+
 # ---------- python ----------
 __pycache__/
 *.py[cod]
