@@ -648,6 +648,74 @@ def _pdf_pages(doc):
 
 # -------------------------------------------------------------- routing ---
 
+# Path-suffix routing (primary). Vercel rewrites map each pretty /api/* URL
+# to /api/app.py/<suffix>; this table derives (op, params) from the suffix
+# so routing never depends on destination query strings surviving rewrites.
+# A literal ?op= query still wins when present (direct calls, old rewrites).
+_PATH_OPS = {
+    "": "index",
+    "songs": "songs",
+    "projects": "projects",
+    "pdf": "pdf",
+    "auth/login": "auth-login",
+    "auth/logout": "auth-logout",
+    "auth/me": "auth-me",
+    "auth/password": "auth-password",
+    "admin/users": "admin-users",
+    "admin/reset-password": "admin-reset",
+    "admin/set-role": "admin-role",
+    "attach-upload": "attach-upload",
+    "pcloud/status": "status",
+    "pcloud/connect": "connect",
+    "pcloud/callback": "callback",
+    "pcloud/disconnect": "disconnect",
+    "pcloud/tools": "tools",
+    "pcloud/call": "call",
+    "pcloud/search": "search",
+    "pcloud/fetch": "fetch",
+}
+
+
+def _resolve_op(path, query):
+    """Returns (op, query-with-path-params-merged)."""
+    op = (query.get("op", [""])[0] or "").strip()
+    if op:
+        return op, query
+    suffix = urllib.parse.unquote(path or "")
+    for prefix in ("/api/app.py/", "/api/app.py", "api/app.py/", "api/app.py"):
+        if suffix == prefix.rstrip("/"):
+            suffix = ""
+            break
+        if suffix.startswith(prefix):
+            suffix = suffix[len(prefix):]
+            break
+    else:
+        # Not our function path (shouldn't happen behind rewrites).
+        return "", query
+    suffix = suffix.strip("/")
+    query = {k: list(v) for k, v in query.items()}
+
+    def take(rest, key):
+        seg, _, rest2 = rest.partition("/")
+        query.setdefault(key, [seg])
+        return rest2
+    if suffix in _PATH_OPS:
+        return _PATH_OPS[suffix], query
+    for head, op, keys in (
+            ("song/", "song", ["name"]),
+            ("project/", "project", ["name"]),
+            ("admin/users/", "admin-delete", ["name"]),
+            ("attach-page/", "attach-page", ["project", "file"]),
+            ("attach-upload/", "attach-upload", ["project"]),
+    ):
+        if suffix.startswith(head):
+            rest = suffix[len(head):]
+            for key in keys:
+                rest = take(rest, key)
+            return op, query
+    return "", query
+
+
 def _json(status, obj, extra=None):
     body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
     headers = {"Content-Type": "application/json; charset=utf-8",
@@ -669,13 +737,13 @@ def _html(status, page: str):
                     "Cache-Control": "no-store"}, body
 
 
-def _dispatch(method, query, headers, body, host, proto):
+def _dispatch(method, query, headers, body, host, proto, path=""):
     """Pure request handling. Returns (status, headers dict, body bytes)."""
     try:
         db = _db()
     except Exception as exc:
         return _json(501, {"error": str(exc)})
-    op = (query.get("op", [""])[0] or "").strip()
+    op, query = _resolve_op(path, query)
     param = lambda k: _safe(urllib.parse.unquote(query.get(k, [""])[0]))
 
     def me():
@@ -1120,6 +1188,8 @@ def _dispatch(method, query, headers, body, host, proto):
             if chars < 120 or nlines < 3:
                 return _json(200, {"needs_ocr": True, "chars": chars, "lines": nlines})
             return _json(200, {"pages": pages})
+        if method == "GET" and op == "index":
+            return _json(200, {"ok": True, "service": "rechord-api"})
         return _json(404, {"error": "unknown op"})
     except Exception as exc:  # noqa: BLE001 — surfaced as JSON
         return _json(500, {"error": f"request failed: {exc}"})
@@ -1237,7 +1307,8 @@ async def app(scope, receive, send):
                 break
         elif msg.get("type") == "http.disconnect":
             return
-    status, resp_headers, resp_body = _dispatch(method, query, headers, body, host, proto)
+    status, resp_headers, resp_body = _dispatch(
+        method, query, headers, body, host, proto, scope.get("path", ""))
     raw = [(str(k).lower().encode("latin-1"), str(v).encode("latin-1"))
            for k, v in resp_headers.items()]
     await send({"type": "http.response.start", "status": status, "headers": raw})
