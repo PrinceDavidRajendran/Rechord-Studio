@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="style.css?v=35">
 </head>
 <body data-view="project" data-theme="studio">
 <div class="app">
@@ -263,11 +263,17 @@
 <div id="present" class="present" hidden role="dialog" aria-modal="true" aria-label="Presentation mode">
   <header class="present-bar">
     <button id="present-exit" class="present-pill">✕ Exit</button>
-    <p id="present-pos" class="present-cap"></p>
+    <div class="present-title">
+      <strong id="present-song"></strong>
+      <p id="present-pos" class="present-cap"></p>
+      <p id="present-sub" class="present-cap present-sub"></p>
+    </div>
     <div id="present-set" class="present-set" role="group" aria-label="Setlist"></div>
+    <button id="present-prev-top" class="present-topnav" aria-label="Previous song">‹</button>
     <div class="present-sz" role="group" aria-label="Text size">
       <button id="present-smaller" aria-label="Smaller text">A−</button>
       <button id="present-larger" aria-label="Larger text">A+</button>
+      <button id="present-size" aria-label="Text size">Aa</button>
     </div>
   </header>
   <main class="present-stage">
@@ -278,26 +284,35 @@
   <footer class="present-dock">
     <div class="present-kb">
       <button id="present-down" class="present-rd" aria-label="Down one semitone">−</button>
+      <button id="present-keybtn" class="present-kc" aria-label="Choose key">A<small>▾</small></button>
       <div class="present-kv"><b id="present-key">–</b><span id="present-was" class="present-cap"></span></div>
       <button id="present-up" class="present-rd" aria-label="Up one semitone">+</button>
     </div>
-    <div class="present-keys-wrap">
+    <div class="present-keys-wrap" id="present-keysheet">
+      <div class="present-grab" aria-hidden="true"></div>
       <div class="present-keys-head">
+        <div class="present-keys-title"><strong>Key</strong><span id="present-orig" class="present-cap"></span></div>
+        <button id="present-keys-done" class="present-done">Done</button>
         <p class="present-cap keys-hint" style="margin:0">Tap a key · chords change instantly · dashed = original</p>
         <button id="present-keys-toggle" class="present-pill sm" aria-expanded="true" title="Show or hide the key grid">Keys ▾</button>
       </div>
       <div id="present-keys" class="present-keys" role="group" aria-label="Key"></div>
+      <div class="present-keys-foot">
+        <button id="present-reset" class="present-reset-link">Reset</button>
+        <span class="present-cap">● original key</span>
+      </div>
     </div>
     <div class="present-nx">
       <button id="present-prev-song" class="present-rd" aria-label="Previous song">‹</button>
-      <button id="present-next-btn" class="present-nxb"><small>Next song</small><strong id="present-next-btn-label"></strong></button>
+      <button id="present-next-btn" class="present-nxb"><small id="present-next-kind">Next song</small><strong id="present-next-btn-label"></strong></button>
     </div>
   </footer>
+  <div id="present-scrim" class="present-scrim" hidden></div>
 </div>
 
 <script src="auth.js?v=2"></script>
 <script src="cloud-store.js?v=30"></script>
 <script src="ocr-cloud.js?v=29"></script>
-<script type="module" src="app.js?v=33"></script>
+<script type="module" src="app.js?v=34"></script>
 </body>
 </html>

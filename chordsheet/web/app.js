@@ -2806,7 +2806,14 @@ function closePresent() {
 
 function presentKeydown(e) {
   if ($('present').hidden) return;
-  if (e.key === 'Escape') { e.preventDefault(); closePresent(); }
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    // Phone: first Escape dismisses the key sheet, second exits.
+    if (window.innerWidth <= 640 && present.keysOpen) {
+      present.keysOpen = false;
+      applyPresentKeys();
+    } else closePresent();
+  }
   else if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); stepPresent(1); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stepPresent(-1); }
   else if (e.key === '+' || e.key === '=') { e.preventDefault(); shiftPresent(1); }
@@ -2844,6 +2851,21 @@ function wirePresent() {
     present.keysOpen = !present.keysOpen;
     applyPresentKeys();
   });
+  on('present-keybtn', () => {
+    present.keysOpen = !present.keysOpen;
+    applyPresentKeys();
+  });
+  on('present-keys-done', () => {
+    present.keysOpen = false;
+    applyPresentKeys();
+  });
+  on('present-scrim', () => {
+    present.keysOpen = false;
+    applyPresentKeys();
+  });
+  on('present-prev-top', () => stepPresent(-1));
+  on('present-size', cyclePresentSize);
+  on('present-reset', presentReset);
 }
 
 /** Show/hide the 12-key grid (transpose + song nav stay visible). */
@@ -2857,6 +2879,25 @@ function applyPresentKeys() {
     t.innerHTML = open ? 'Keys &#9662;' : 'Keys &#9656;';
   }
   try { localStorage.setItem('rechord.present.keys', open ? '1' : '0'); } catch { /* ignore */ }
+  const scrim = $('present-scrim');
+  if (scrim) scrim.hidden = !open;
+}
+/** Phone Aa button: cycle through readable text sizes. */
+function cyclePresentSize() {
+  const steps = [1, 1.15, 1.3, 0.9];
+  let i = steps.findIndex((s) => Math.abs(s - present.scale) < 0.03);
+  present.scale = steps[(i + 1) % steps.length];
+  renderPresent();
+}
+/** Rail / sheet Reset: back to the library song's own key. */
+async function presentReset() {
+  const entry = presentEntries()[present.idx];
+  if (!entry || entry.type === 'pdf') return;
+  const text = await loadSongText(entry.song);
+  if (text == null) return msg('Song is missing from the library.', true);
+  entry.key = fromChordPro(text).key || entry.key;
+  markDirty();
+  renderPresent();
 }
 function shiftPresent(n) {
   const entry = presentEntries()[present.idx];
@@ -2872,11 +2913,45 @@ function setPresentKey(key) {
   if (!entry || entry.type === 'pdf') return;
   entry.key = key;
   markDirty();
+  // Phone: the key grid is a bottom sheet — picking a key dismisses it.
+  if (window.innerWidth <= 640 && present.keysOpen) {
+    present.keysOpen = false;
+    applyPresentKeys();
+  }
   renderPresent();
 }
 function nudgePresentScale(f) {
   present.scale = Math.min(1.6, Math.max(0.6, present.scale * f));
   renderPresent();
+}
+/** Keep every key readout in sync: big readout, phone key button,
+ *  rail/sheet "Original" caption + Reset label, phone sub-caption. */
+function syncPresentKeyChrome(playingKey, origKey, entry) {
+  const keyEl = $('present-key');
+  if (keyEl) keyEl.textContent = playingKey || '–';
+  const kb = $('present-keybtn');
+  if (kb) {
+    kb.innerHTML = '';
+    kb.appendChild(document.createTextNode(playingKey || '–'));
+    const caret = document.createElement('small');
+    caret.textContent = '▾';
+    kb.appendChild(caret);
+    kb.setAttribute('aria-label', `Choose key, now ${playingKey || 'unknown'}`);
+    kb.disabled = !entry || entry.type === 'pdf';
+  }
+  const orig = $('present-orig');
+  if (orig) orig.textContent = origKey ? `Original ${origKey}` : '';
+  const reset = $('present-reset');
+  if (reset) {
+    reset.textContent = origKey ? `Reset to ${origKey}` : 'Reset';
+    reset.disabled = !entry || entry.type === 'pdf' || !origKey;
+    reset.style.opacity = reset.disabled ? 0.45 : '';
+  }
+  const subCap = $('present-sub');
+  if (subCap && entry) {
+    const entries = presentEntries();
+    subCap.textContent = `Key ${playingKey || '–'} · song ${present.idx + 1} of ${entries.length}`;
+  }
 }
 
 async function renderPresent() {
@@ -2889,6 +2964,12 @@ async function renderPresent() {
   const title = state.project.title || 'Untitled project';
 
   $('present-pos').textContent = `${title} · song ${present.idx + 1} of ${n}`;
+  const songCap = $('present-song');
+  if (songCap) songCap.textContent = presentLabel(entry);
+  const subCap = $('present-sub');
+  if (subCap) subCap.textContent = `Key ${entry.key || '–'} · song ${present.idx + 1} of ${n}`;
+  const prevTop = $('present-prev-top');
+  if (prevTop) prevTop.disabled = present.idx <= 0;
 
   // Setlist pills.
   const set = $('present-set');
@@ -2919,12 +3000,16 @@ async function renderPresent() {
   prevBtn.setAttribute('aria-label', prev ? `Previous song: ${presentLabel(prev)}, key ${prev.key || 'unknown'}` : 'No previous song');
   nextBtn.setAttribute('aria-label', next ? `Next song: ${presentLabel(next)}, key ${next.key || 'unknown'}` : 'No next song');
   const nxb = $('present-next-btn');
+  const narrow = window.innerWidth <= 640;
+  const kindEl = $('present-next-kind');
   if (next) {
     nxb.disabled = false;
     $('present-next-btn-label').textContent = `${presentLabel(next)} · ${next.key || '–'} →`;
+    if (kindEl) kindEl.textContent = narrow && next.key ? `Next · key ${next.key}` : 'Next song';
   } else {
     nxb.disabled = true;
     $('present-next-btn-label').textContent = 'End of set';
+    if (kindEl) kindEl.textContent = 'Next song';
   }
 
   // Chart paper (white card stays intact: render into the inner div —
@@ -2952,6 +3037,7 @@ async function renderPresent() {
     sheetEl.append(h, p);
     keyEl.textContent = entry.key || '–';
     wasEl.textContent = entry.key ? `Label ${entry.key}` : '';
+    syncPresentKeyChrome(entry.key || '–', entry.key || '', entry);
     downBtn.disabled = upBtn.disabled = true;
     downBtn.style.opacity = upBtn.style.opacity = 0.45;
     return;
@@ -2969,6 +3055,7 @@ async function renderPresent() {
     sheetEl.appendChild(p);
     keyEl.textContent = entry.key || '–';
     wasEl.textContent = '';
+    syncPresentKeyChrome(entry.key || '–', '', entry);
     [...set.children][present.idx]?.classList.add('missing');
     return;
   }
@@ -2988,6 +3075,7 @@ async function renderPresent() {
   wasEl.textContent = !origKey ? ''
     : origKey === playingKey ? `Original key ${origKey}`
     : `Was ${origKey} · ${dist > 0 ? '+' : ''}${dist}`;
+  syncPresentKeyChrome(playingKey, origKey, entry);
 
   const curPc = parseKey(playingKey)?.pc;
   const orgPc = parseKey(origKey)?.pc;

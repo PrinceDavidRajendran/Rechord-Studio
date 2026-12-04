@@ -454,6 +454,11 @@ body[data-theme="stage"] .user-chip { background: var(--lime); color: #0A1B3D; }
 @keyframes slide-in { from { opacity: 0; transform: translateX(12px); } }
 
 /* ---------- presentation mode (live worship stage) ---------- */
+/* Redesign system: dark room #071C40, dock/rail #0A2552, gold #F7C948.
+   Desktop (>1100px): top bar + side peeks + 3-column dock.
+   Tablet (641–1100px): top bar + paper | right key rail.
+   Phone (<=640px): compact bar + single column + bottom dock +
+   key grid in a bottom sheet. Dual-screen is intentionally not built. */
 .present {
   position: fixed; inset: 0; z-index: 50;
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
@@ -470,10 +475,15 @@ body[data-theme="stage"] .user-chip { background: var(--lime); color: #0A1B3D; }
 .present-pill:hover { background: rgba(255,255,255,.1); }
 .present-pill:focus-visible, .present-st:focus-visible, .present-rd:focus-visible,
 .present-ky:focus-visible, .present-peek:focus-visible, .present-nxb:focus-visible,
-.present-sz button:focus-visible {
+.present-sz button:focus-visible, .present-kc:focus-visible, .present-topnav:focus-visible,
+.present-done:focus-visible, .present-reset-link:focus-visible {
   outline: 2px solid var(--lime); outline-offset: 2px;
 }
 .present-cap { font: 500 12px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: #B8CCEC; margin: 0; }
+.present-title { display: contents; }
+.present-title strong { display: none; }
+.present-sub { display: none; }
+.present-topnav { display: none; }
 .present-set { display: flex; gap: 8px; margin: 0 auto; flex-wrap: wrap; justify-content: center; }
 .present-st {
   min-height: 44px; min-width: 64px; padding: 0 16px; border-radius: 999px;
@@ -492,6 +502,7 @@ body[data-theme="stage"] .user-chip { background: var(--lime); color: #0A1B3D; }
   background: transparent; color: #fff; font: 600 16px var(--font-ui); cursor: pointer;
 }
 .present-sz button:hover { background: rgba(255,255,255,.12); }
+.present-sz #present-size { display: none; }
 .present-stage { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 12px; padding: 0 14px 14px; min-height: 0; }
 .present-peek {
   border: 0; border-radius: 16px; background: rgba(255,255,255,.09); color: #fff; cursor: pointer;
@@ -507,8 +518,8 @@ body[data-theme="stage"] .user-chip { background: var(--lime); color: #0A1B3D; }
   font: 400 23px/1.2 Arial, 'Liberation Sans', Helvetica, sans-serif;
   overflow-y: auto; overflow-x: hidden; min-height: 0; min-width: 0;
 }
-/* Inner engraving (rendered by renderSheet): flowing 2-column chart like the
-   mockup — plain section labels, royal chords, tag row hidden. Padding and
+/* Inner engraving (rendered by renderSheet): flowing 2-column chart —
+   plain section labels, royal chords, tag row hidden. Padding and
    row heights are left to the engraver so chord alignment stays exact. */
 .present-paper .sheet.studio { color: #000; }
 .present-paper .stitle { font: 700 46px/1 Arial, 'Liberation Sans', sans-serif !important; margin: 0 0 6px !important; color: #000; letter-spacing: 0; }
@@ -539,12 +550,13 @@ body[data-theme="stage"] .user-chip { background: var(--lime); color: #0A1B3D; }
   background: transparent; color: #fff; font: 600 30px var(--font-ui); cursor: pointer; flex: none;
 }
 .present-rd:hover { background: rgba(255,255,255,.12); }
+.present-kc { display: none; }
 .present-kv { min-width: 92px; text-align: center; }
 .present-kv b { display: block; font: 800 64px/1 var(--font-ui); letter-spacing: -.04em; }
 .present-kv span { display: block; margin-top: 4px; }
 .present-keys { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
 .present-ky {
-  min-height: 56px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.28);
+  position: relative; min-height: 56px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.28);
   background: transparent; color: #fff; font: 500 15px var(--font-mono); cursor: pointer;
 }
 .present-ky:hover { background: rgba(255,255,255,.12); }
@@ -567,59 +579,148 @@ body.presenting { overflow: hidden; }
 .present-dock { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
 .present-pill.sm { min-height: 34px; padding: 0 14px; font-size: 13px; }
 .present-keys-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.present-keys-title { display: none; align-items: baseline; gap: 8px; }
+.present-keys-title strong { font: 700 20px var(--font-ui); }
+.present-grab { display: none; }
+.present-done { display: none; }
+.present-keys-foot { display: none; }
+.present-reset-link {
+  background: transparent; border: 0; color: var(--lime);
+  font: 600 14px var(--font-ui); min-height: 44px; cursor: pointer; padding: 0 8px;
+}
+.present-scrim { display: none; }
 .present.keys-collapsed #present-keys { display: none; }
 .present.keys-collapsed .keys-hint { display: none; }
 .present.keys-collapsed .present-keys-head { margin: 0; justify-content: flex-end; }
 
-/* ---------- presentation: tablets + large phones ---------- */
-@media (max-width: 1000px) {
-  .present-bar { padding: 10px 14px; gap: 10px; }
-  .present-set { margin: 0; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: 100%; padding-bottom: 2px; }
-  .present-dock { grid-template-columns: 1fr; gap: 14px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
-  .present-paper { padding: 22px; font-size: 20px; }
-  .present-paper .stitle { font-size: 34px !important; }
-  .present-paper .skey { font-size: 17px !important; margin-bottom: 14px !important; }
-  .present-paper .cols { columns: 1; }
-  .present-stage { grid-template-columns: 1fr; padding: 0 12px 12px; }
+/* ---------- presentation: tablet - paper + right key rail ---------- */
+@media (max-width: 1100px) and (min-width: 641px) {
+  .present { grid-template-columns: minmax(0, 1fr) 264px; grid-template-rows: auto minmax(0, 1fr); }
+  .present-bar { grid-column: 1 / -1; padding: 10px 14px; gap: 12px; flex-wrap: nowrap; }
+  .present-set { margin: 0 auto 0 0; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: 100%; padding-bottom: 2px; }
+  .present-st { min-width: 60px; }
+  .present-stage { grid-column: 1; grid-template-columns: minmax(0, 1fr); padding: 0 0 14px 14px; }
   .present-peek { display: none; }
-  .present-kb { justify-content: center; gap: 12px; }
+  .present-paper { padding: 26px 30px; font-size: 21px; margin: 0; }
+  .present-paper .stitle { font-size: 36px !important; }
+  .present-paper .skey { font-size: 17px !important; margin-bottom: 16px !important; }
+  .present-paper .cols { columns: 2; column-gap: 44px; column-rule: none; }
+  .present-dock {
+    grid-column: 2; grid-row: 2; display: flex; flex-direction: column; align-items: stretch;
+    gap: 14px; padding: 18px; background: #0A2552; border-top: 0;
+    border-left: 1px solid rgba(255,255,255,.16); overflow-y: auto;
+  }
+  .present-kb { justify-content: space-between; gap: 8px; }
   .present-rd { width: 56px; height: 56px; font-size: 26px; }
-  .present-kv { min-width: 78px; }
-  .present-kv b { font-size: 52px; }
-  .present-ky { min-height: 48px; }
-  .present-nx { gap: 10px; }
-  .present-nxb { min-width: 0; flex: 1; min-height: 62px; }
-  .present-nxb strong { font-size: 18px; }
-  .present-keys { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .present-kv { min-width: 76px; }
+  .present-kv b { font-size: 56px; }
+  .present-keys-head { margin: 0; }
+  .keys-hint, #present-keys-toggle { display: none; }
+  .present-keys-title { display: flex; }
+  .present-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .present-ky { min-height: 52px; }
+  .present-ky.org { border-style: solid; color: #fff; }
+  .present-ky.org::after {
+    content: ""; position: absolute; top: 6px; right: 6px;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--lime);
+  }
+  .present-keys-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .present.keys-collapsed #present-keys { display: grid; }
+  .present-nx { flex-direction: column; align-items: stretch; gap: 10px; margin-top: auto; }
+  .present-nx .present-rd { width: 100%; border-radius: 999px; min-height: 48px; font-size: 22px; }
+  .present-nxb { min-width: 0; min-height: 104px; border-radius: 26px; padding: 12px 20px; }
+  .present-nxb strong { font-size: 19px; }
 }
 
-/* ---------- presentation: phones ---------- */
+/* ---------- presentation: phone - compact bar + dock + key sheet ---------- */
 @media (max-width: 640px) {
-  .present-bar { padding: 8px 10px calc(8px); gap: 8px; }
-  .present-pill { min-height: 38px; padding: 0 14px; font-size: 13px; }
-  .present-pos, #present-pos { font-size: 10.5px; }
+  .present-bar { padding: 10px 12px; gap: 10px; flex-wrap: nowrap; }
+  #present-exit {
+    width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%;
+    font-size: 0; line-height: 1;
+  }
+  #present-exit::before { content: "\2715"; font-size: 16px; font-weight: 600; }
+  .present-title { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 2px; }
+  .present-title strong {
+    display: block; font: 700 18px/1.2 var(--font-ui);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #present-pos { display: none; }
+  .present-sub { display: block; font-size: 11px; }
+  .present-set { display: none; }
+  .present-topnav {
+    display: grid; place-items: center; width: 44px; height: 44px; flex: none;
+    border-radius: 50%; border: 1.5px solid rgba(255,255,255,.3);
+    background: transparent; color: #fff; font: 600 22px/1 var(--font-ui); cursor: pointer;
+  }
+  .present-topnav:disabled { opacity: .35; }
   .present-sz button { width: 40px; height: 40px; }
-  .present-st { min-height: 38px; min-width: 0; padding: 0 12px; font-size: 13px; }
-  .present-stage { padding: 0 8px 8px; gap: 8px; }
-  .present-paper { padding: 16px 15px; font-size: 17px; border-radius: 10px; }
-  .present-paper .stitle { font-size: 29px !important; }
-  .present-paper .skey { font-size: 15px !important; margin-bottom: 12px !important; }
+  #present-smaller, #present-larger { display: none; }
+  .present-sz #present-size { display: block; font-weight: 700; }
+  .present-stage { grid-template-columns: minmax(0, 1fr); padding: 0 8px 8px; gap: 8px; }
+  .present-peek { display: none; }
+  .present-paper { padding: 20px 18px; font-size: 19px; border-radius: 16px 16px 0 0; margin: 0; }
+  .present-paper .stitle { font-size: 30px !important; }
+  .present-paper .skey { font-size: 15px !important; margin-bottom: 14px !important; }
+  .present-paper .cols { columns: 1; }
   .present-paper h3.section, .present-paper .section { font-size: 16px !important; }
   .present-paper .gap { height: 14px; }
-  .present-paper-empty-title { font-size: 29px; }
-  .present-dock { gap: 10px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .present-kb { gap: 10px; }
+  .present-paper-empty-title { font-size: 30px; }
+  .present-dock {
+    grid-template-columns: 1fr; gap: 10px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .present-kb { justify-content: flex-start; gap: 6px; }
   .present-kb .present-rd { width: 48px; height: 48px; font-size: 24px; }
-  .present-kv { min-width: 62px; }
-  .present-kv b { font-size: 38px; }
-  .present-kv span { font-size: 10.5px; }
-  .present-keys-head { margin-bottom: 6px; }
-  .keys-hint { font-size: 10.5px; }
-  .present-keys { gap: 6px; }
-  .present-ky { min-height: 46px; font-size: 14px; border-radius: 10px; }
-  .present-nx .present-rd { width: 48px; height: 48px; font-size: 24px; }
-  .present-nxb { min-height: 56px; padding: 8px 18px; }
-  .present-nxb strong { font-size: 16px; }
+  .present-kv { display: none; }
+  .present-kc {
+    display: block; min-width: 68px; height: 48px; padding: 0 14px; flex: none;
+    border-radius: 24px; border: 1.5px solid #fff;
+    background: transparent; color: #fff; font: 800 24px var(--font-ui); cursor: pointer;
+  }
+  .present-kc small { font-size: 11px; margin-left: 2px; }
+  .present-nx { gap: 10px; }
+  .present-nx .present-rd { display: none; }
+  .present-nxb { min-width: 0; flex: 1; min-height: 56px; padding: 8px 16px; border-radius: 28px; }
+  .present-nxb small { font-size: 10.5px; }
+  .present-nxb strong {
+    font-size: 14px; display: -webkit-box; -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .present-keys-wrap {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 52;
+    background: #0A2552; border-radius: 24px 24px 0 0;
+    padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -10px 40px rgba(0,0,0,.4);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .present.keys-collapsed .present-keys-wrap { display: none; }
+  .present-grab {
+    display: block; width: 44px; height: 5px; border-radius: 3px;
+    background: rgba(255,255,255,.35); margin: 0 auto;
+  }
+  .present-keys-head { display: flex; flex-wrap: wrap; margin: 0; }
+  .present-keys-title { display: flex; }
+  .present-done {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px;
+    background: transparent; border: 0; color: var(--lime);
+    font: 600 14px var(--font-ui); cursor: pointer; margin-left: auto;
+  }
+  .keys-hint, #present-keys-toggle { display: none; }
+  .present-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .present-ky { min-height: 68px; font-size: 18px; border-radius: 12px; }
+  .present-ky.org { border-style: solid; color: #fff; }
+  .present-ky.org::after {
+    content: ""; position: absolute; top: 6px; right: 6px;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--lime);
+  }
+  .present-keys-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .present-scrim {
+    display: block; position: fixed; inset: 0; z-index: 51;
+    background: rgba(3,12,32,.62);
+  }
+  .present-scrim[hidden] { display: none; }
+  .present.keys-collapsed .present-scrim { display: none; }
 }
 
 /* ---------- presentation: short landscape (phones sideways) ---------- */
@@ -652,6 +753,28 @@ body.presenting { overflow: hidden; }
   .top { border-radius: 26px; }
   .sidecol { display: contents; }
   .sheet.studio .cols { columns: 1; }
+}
+
+/* ---------- project + song workspace: phones ---------- */
+@media (max-width: 640px) {
+  .app { padding: 10px; gap: 10px; }
+  .top { padding: 10px 12px; gap: 8px; }
+  .logo { font-size: 19px; }
+  .ttl { min-width: 0; width: 100%; order: 5; flex-basis: 100%; font-size: 17px; }
+  .bar { gap: 8px; }
+  .btn { min-height: 42px; padding: 0 16px; font-size: 13.5px; }
+  .list, .pv { padding: 16px; gap: 12px; }
+  .desk { padding: 14px; }
+  .tiles { grid-template-columns: 1fr; }
+  .tile { min-height: 0; padding: 14px; }
+  .entry { padding: 12px; gap: 8px; }
+  .entry .entry-move { grid-column: 4; }
+  .entry .entry-controls { grid-column: 1 / -1; flex-wrap: wrap; }
+  .entry-controls select { flex: 1; min-width: 120px; }
+  .tools.sub .zoom { margin-left: 0; }
+  .edit-hint { display: none; }
+  .stylebar { gap: 6px; }
+  .user-new { grid-template-columns: 1fr 1fr; }
 }
 
 /* ---------- print ---------- */
