@@ -2031,6 +2031,7 @@ function updateEditBanner() {
 
 function showView(view) {
   state.view = view;
+  closePopover();
   updateEditBanner();
   document.body.dataset.view = view;
   $('workspace').hidden = view !== 'song';
@@ -2141,43 +2142,123 @@ function renderProject() {
   if (!state.project.entries.length) {
     ul.innerHTML = `<div class="empty">This set is empty.<br>Import PDFs above — nothing is kept after you leave.</div>`;
   }
+  if (state.selectedEntry >= state.project.entries.length) state.selectedEntry = 0;
   state.project.entries.forEach((entry, idx) => {
-    const row = document.createElement('div');
-    row.className = 'entry';
+    const row = document.createElement('article');
+    row.className = 'song' + (idx === state.selectedEntry ? ' sel' : '');
     row.draggable = false; // enabled only while gripping the handle (see below)
     row.dataset.idx = idx;
+    if (idx === state.selectedEntry) row.setAttribute('aria-current', 'true');
     const isPdf = entry.type === 'pdf';
     row.innerHTML = `
-      <span class="drag" title="Drag to reorder">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
-      </span>
-      <span class="num">${idx + 1}.</span>
-      <div>
-        <div class="entry-title">${isPdf ? '<span class="pdf-badge">PDF</span> ' : ''}<span></span></div>
-        <div class="entry-sub"></div>
+      <div class="r1">
+        <span class="drag" title="Drag to reorder">
+          <svg viewBox="0 0 24 24" width="10" height="18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+        </span>
+        <span class="no${idx === state.selectedEntry ? '' : ' o'}">${idx + 1}</span>
+        <div class="tt"><strong></strong><span class="sub"></span></div>
+        ${idx === state.selectedEntry || !entry.key ? '' : `<span class="kc">${escapeHtml(entry.key)}</span>`}
+        <button class="icon ghost" data-act="options" aria-label="Song options" title="Move or remove">⋯</button>
       </div>
-      <div class="entry-move">
-        <button class="icon-btn" data-act="up-row" title="Move up">↑</button>
-        <button class="icon-btn" data-act="down-row" title="Move down">↓</button>
-        <button class="icon-btn danger" data-act="remove" title="Remove from set">×</button>
-      </div>
-      <div class="entry-controls">
-        <span class="k-label">Key</span>
-        ${isPdf ? '' : `<div class="stepper">
-          <button data-act="down" title="Down one semitone">−</button>
-          <button data-act="up" title="Up one semitone">+</button>
-        </div>`}
-        <select data-act="key" title="${isPdf ? 'Set key label for the cover' : 'Set key'}"></select>
-        <button class="reset-btn" data-act="reset" title="${isPdf ? 'Clear key' : "Back to the library song's key"}">Reset</button>
-        ${isPdf ? '' : `<button class="edit-btn" data-act="edit" title="Open in song editor">Edit song →</button>`}
-      </div>`;
-    row.querySelector('.entry-title span:last-child').textContent = isPdf ? entry.name : entry.song;
-    fillKeySelect(row.querySelector('select[data-act="key"]'), entry.key || '', true);
-    row.querySelector('.entry-sub').textContent = 'loading…';
+      ${isPdf ? '' : `<div class="r2">
+        <div class="step" role="group" aria-label="Key">
+          <button data-act="down" aria-label="Down one semitone" title="Down one semitone">−</button>
+          <b>${escapeHtml(entry.key || '–')}</b>
+          <button data-act="up" aria-label="Up one semitone" title="Up one semitone">+</button>
+        </div>
+        <button class="lnk" data-act="reset" title="Back to the library song's key">Reset</button>
+        <button class="lnk" data-act="edit" style="margin-left:auto" title="Open in song editor">Edit →</button>
+      </div>`}`;
+    row.querySelector('.tt strong').textContent = isPdf ? (entry.name || 'PDF') : (entry.song || 'Untitled');
+    row.querySelector('.tt .sub').textContent = 'loading…';
     ul.appendChild(row);
   });
+  renderSongPills();
+  syncProjectTabs();
   refreshEntrySubs();
   renderProjectPreview();
+}
+
+/* Song pills above the preview + phone tab bar state. */
+function renderSongPills() {
+  const box = $('song-pills');
+  if (!box) return;
+  box.innerHTML = '';
+  box.style.display = state.project.entries.length ? '' : 'none';
+  state.project.entries.forEach((e, i) => {
+    const b = document.createElement('button');
+    b.textContent = `${i + 1} · ${presentLabel(e)}`;
+    b.title = presentLabel(e);
+    if (i === state.selectedEntry) b.classList.add('on');
+    b.setAttribute('aria-label', `Song ${i + 1}: ${presentLabel(e)}`);
+    b.onclick = () => selectEntry(i, { scroll: true });
+    box.appendChild(b);
+  });
+}
+
+/** Select a setlist song (highlights its card + pill). */
+function selectEntry(idx, opts = {}) {
+  if (idx < 0 || idx >= state.project.entries.length) return;
+  state.selectedEntry = idx;
+  renderProject();
+  if (opts.scroll) {
+    const page = $('project-preview').querySelector(`[data-entry="${idx}"]`);
+    if (page) page.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    else $('project-preview').scrollTop = 0;
+  }
+}
+
+/** Phone tab bar: Songs list vs Preview. */
+function syncProjectTabs() {
+  const pv = $('projectview');
+  if (!pv) return;
+  if (!pv.dataset.ptab) pv.dataset.ptab = 'songs';
+  const cur = pv.dataset.ptab;
+  const s = $('ptab-songs'), p = $('ptab-preview');
+  if (s) s.classList.toggle('on', cur !== 'preview');
+  if (p) p.classList.toggle('on', cur === 'preview');
+}
+
+function setProjectTab(which) {
+  const pv = $('projectview');
+  if (!pv) return;
+  pv.dataset.ptab = which;
+  syncProjectTabs();
+}
+
+/* Small anchored popover menu (entry options, project more). */
+let openPop = null;
+function closePopover() {
+  if (openPop) { openPop.remove(); openPop = null; }
+  document.removeEventListener('pointerdown', popOutside, true);
+}
+function popOutside(e) {
+  if (openPop && !openPop.contains(e.target)) closePopover();
+}
+function openPopover(anchor, items) {
+  closePopover();
+  const pop = document.createElement('div');
+  pop.className = 'pop';
+  pop.setAttribute('role', 'menu');
+  for (const it of items) {
+    const b = document.createElement('button');
+    b.className = 'pop-item' + (it.danger ? ' danger' : '');
+    b.textContent = it.label;
+    b.setAttribute('role', 'menuitem');
+    b.onclick = (ev) => { ev.stopPropagation(); closePopover(); it.onClick(); };
+    pop.appendChild(b);
+  }
+  document.body.appendChild(pop);
+  const r = anchor.getBoundingClientRect();
+  pop.style.minWidth = Math.max(180, r.width) + 'px';
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.right - pw)) + 'px';
+  pop.style.top = Math.max(8, r.bottom + 6) + 'px';
+  if (parseFloat(pop.style.top) + ph > window.innerHeight - 8) {
+    pop.style.top = Math.max(8, r.top - ph - 6) + 'px';
+  }
+  openPop = pop;
+  document.addEventListener('pointerdown', popOutside, true);
 }
 
 function fillKeySelect(sel, current, allowEmpty = false) {
@@ -2207,29 +2288,33 @@ function fillKeySelect(sel, current, allowEmpty = false) {
 }
 
 async function refreshEntrySubs() {
-  const rows = $('entry-list').querySelectorAll('.entry');
+  const rows = $('entry-list').querySelectorAll('.song');
   for (const row of rows) {
     const entry = state.project.entries[+row.dataset.idx];
     if (!entry) continue;
-    const sub = row.querySelector('.entry-sub');
-    const title = row.querySelector('.entry-title');
+    const sub = row.querySelector('.tt .sub');
+    const title = row.querySelector('.tt strong');
+    const resetBtn = row.querySelector('[data-act="reset"]');
     if (entry.type === 'pdf') {
       title.classList.remove('missing');
-      sub.textContent = `${entry.pages || '?'} pages · ${entry.key ? 'Key of ' + entry.key : 'key unknown — set it'}`;
+      sub.textContent = `${entry.pages || '?'} pages · ${entry.key ? 'Key of ' + entry.key : 'key unknown'}`;
+      if (resetBtn) resetBtn.textContent = entry.key ? 'Clear key' : 'Reset';
       continue;
     }
     try {
       const text = await loadSongText(entry.song);
       if (text == null) {
-        title.textContent = entry.song;
         title.classList.add('missing');
         sub.textContent = 'could not load — remove it and re-import';
         continue;
       }
       title.classList.remove('missing');
       const lib = fromChordPro(text);
-      sub.textContent = lib.key && lib.key !== entry.key
-        ? `Library key ${lib.key} → set key ${entry.key}` : `Key of ${entry.key}`;
+      const orig = lib.originalKey || lib.key || '';
+      sub.textContent = orig && orig !== entry.key
+        ? `Original ${orig} · playing in ${entry.key || '–'}`
+        : `Original ${entry.key || orig || '–'} · playing in ${entry.key || orig || '–'}`;
+      if (resetBtn) resetBtn.textContent = orig ? `Reset to ${orig}` : 'Reset';
     } catch {
       sub.textContent = 'could not load';
     }
@@ -2288,6 +2373,7 @@ async function renderProjectPreview() {
       for (let i = 0; i < (e.pages || 1); i++) {
         const page = document.createElement('div');
         page.className = 'page attach-page';
+        if (i === 0) page.dataset.entry = idx;
         page.style.width = `${pageStyle.page[0]}pt`;
         page.style.minHeight = `${pageStyle.page[1]}pt`;
         page.style.padding = '36pt 40pt 48pt 40pt';
@@ -2316,7 +2402,7 @@ async function renderProjectPreview() {
     // Setlists stay paged/print-faithful: studio flows only on the song screen.
     const pvLook = state.look === 'studio' ? 'pdf' : state.look;
     renderSheet(tmp, song, { look: pvLook, lyricsOnly: state.lyricsOnly, numMode: state.numMode });
-    [...tmp.querySelectorAll('.page')].forEach((p) => box.appendChild(p));
+    [...tmp.querySelectorAll('.page')].forEach((p, pi) => { if (pi === 0) p.dataset.entry = idx; box.appendChild(p); });
   });
   const style = first ? { ...defaultStyle(), ...(first.style || {}) } : defaultStyle();
   applyPrintPage(style, state.look === 'studio' ? 'pdf' : state.look);
@@ -2512,6 +2598,17 @@ function init() {
   // never let that abort init, or the whole app renders dead).
   wirePresent();
   $('btn-print-project').onclick = () => window.print();
+  $('btn-print-preview').onclick = () => window.print();
+  $('ptab-songs').onclick = () => setProjectTab('songs');
+  $('ptab-preview').onclick = () => setProjectTab('preview');
+  $('ptab-present').onclick = () => openPresent();
+  $('btn-project-more').onclick = (e) => {
+    openPopover(e.currentTarget, [
+      { label: 'New project', onClick: () => newProject() },
+      { label: 'Download .cho', onClick: () => downloadProjectCho() },
+      { label: 'Print set', onClick: () => window.print() },
+    ]);
+  };
   $('btn-export-project-cho').onclick = downloadProjectCho;
   const setNumMode = (mode) => {
     state.numMode = mode;
@@ -2544,25 +2641,24 @@ function init() {
     renderProjectPreview();
   });
   $('entry-list').addEventListener('click', onEntryClick);
-  $('entry-list').addEventListener('change', onEntryChange);
   // Grip-only dragging: the handle arms the row so text stays selectable.
   $('entry-list').addEventListener('mousedown', (e) => {
     const grip = e.target.closest('.drag');
-    const row = e.target.closest('.entry');
+    const row = e.target.closest('.song');
     if (grip && row) row.draggable = true;
   });
   document.addEventListener('mouseup', () => {
-    document.querySelectorAll('#entry-list .entry').forEach((r) => { r.draggable = false; });
+    document.querySelectorAll('#entry-list .song').forEach((r) => { r.draggable = false; });
   });
   $('entry-list').addEventListener('dragstart', (e) => {
-    const row = e.target.closest('.entry');
+    const row = e.target.closest('.song');
     if (!row) { e.preventDefault(); return; }
     e.dataTransfer.setData('text/plain', row.dataset.idx);
     e.dataTransfer.effectAllowed = 'move';
     requestAnimationFrame(() => row.classList.add('dragging'));
   });
   $('entry-list').addEventListener('dragend', () => {
-    document.querySelectorAll('#entry-list .entry').forEach((r) => {
+    document.querySelectorAll('#entry-list .song').forEach((r) => {
       r.classList.remove('dragging', 'drop-target');
       r.draggable = false;
     });
@@ -2571,7 +2667,7 @@ function init() {
     document.querySelectorAll('#entry-list .drop-target').forEach((r) => r.classList.remove('drop-target'));
   };
   $('entry-list').addEventListener('dragover', (e) => {
-    const row = e.target.closest('.entry');
+    const row = e.target.closest('.song');
     if (row && !row.classList.contains('dragging')) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
@@ -2582,7 +2678,7 @@ function init() {
     }
   });
   $('entry-list').addEventListener('dragleave', (e) => {
-    const row = e.target.closest('.entry');
+    const row = e.target.closest('.song');
     if (row && e.target === row) row.classList.remove('drop-target');
   });
   $('entry-list').addEventListener('drop', (e) => {
@@ -2591,7 +2687,7 @@ function init() {
     if (Number.isNaN(from) || !state.project.entries[from]) return;
     const before = state.project.entries.map((x) => x.song).join('\n');
     const [moved] = state.project.entries.splice(from, 1);
-    const row = e.target.closest('.entry');
+    const row = e.target.closest('.song');
     let to = state.project.entries.length; // gap drop = append at end
     if (row) {
       const rect = row.getBoundingClientRect();
@@ -3098,25 +3194,38 @@ async function renderPresent() {
 
 /* Entry row actions (event delegation). */
 function onEntryClick(e) {
-  const btn = e.target.closest('button');
-  if (!btn) return;
-  const row = e.target.closest('.entry');
+  const row = e.target.closest('.song');
   if (!row) return;
   const idx = +row.dataset.idx;
   const entry = state.project.entries[idx];
   if (!entry) return;
+  const btn = e.target.closest('button');
+  // Tapping the card body selects the song (reveals its key controls).
+  if (!btn) { selectEntry(idx); return; }
   const act = btn.dataset.act;
+  if (act === 'options') {
+    openPopover(btn, [
+      { label: 'Move up', onClick: () => moveEntry(idx, -1) },
+      { label: 'Move down', onClick: () => moveEntry(idx, 1) },
+      { label: 'Remove from set', danger: true, onClick: () => {
+        state.project.entries.splice(idx, 1);
+        if (state.selectedEntry >= state.project.entries.length) state.selectedEntry = 0;
+        renderProject();
+        markDirty();
+      } },
+    ]);
+    return;
+  }
   if (act === 'remove') {
     state.project.entries.splice(idx, 1);
+    if (state.selectedEntry >= state.project.entries.length) state.selectedEntry = 0;
     renderProject();
     markDirty();
   } else if (act === 'up') {
-    entry.key = shiftKey(entry.key, 1);
-    row.querySelector('select[data-act="key"]').value = entry.key;
+    entry.key = shiftKey(entry.key || 'C', 1);
     entryKeyChanged(idx);
   } else if (act === 'down') {
-    entry.key = shiftKey(entry.key, -1);
-    row.querySelector('select[data-act="key"]').value = entry.key;
+    entry.key = shiftKey(entry.key || 'C', -1);
     entryKeyChanged(idx);
   } else if (act === 'reset') {
     if (entry.type === 'pdf') {
@@ -3135,23 +3244,19 @@ function onEntryClick(e) {
     // Session-only: entries carry their own text, no server fetch.
     openSessionEntry(idx);
   } else if (act === 'up-row' || act === 'down-row') {
-    const to = idx + (act === 'up-row' ? -1 : 1);
-    if (to < 0 || to >= state.project.entries.length) return;
-    const [moved] = state.project.entries.splice(idx, 1);
-    state.project.entries.splice(to, 0, moved);
-    renderProject();
-    markDirty();
+    moveEntry(idx, act === 'up-row' ? -1 : 1);
   }
 }
 
-function onEntryChange(e) {
-  const sel = e.target.closest('select[data-act="key"]');
-  if (!sel) return;
-  const row = e.target.closest('.entry');
-  const entry = state.project.entries[+row.dataset.idx];
-  if (!entry) return;
-  entry.key = sel.value || '';
-  entryKeyChanged();
+/** Reorder helper shared by the options menu (selection follows the song). */
+function moveEntry(idx, d) {
+  const to = idx + d;
+  if (to < 0 || to >= state.project.entries.length) return;
+  const [moved] = state.project.entries.splice(idx, 1);
+  state.project.entries.splice(to, 0, moved);
+  state.selectedEntry = to;
+  renderProject();
+  markDirty();
 }
 
 function entryKeyChanged() {

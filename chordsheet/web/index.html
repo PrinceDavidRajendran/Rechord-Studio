@@ -30,6 +30,7 @@
     <div class="bar project-only" hidden>
       <button id="btn-new-project" class="btn">+ New project</button>
       <input id="project-title" class="ttl" placeholder="Untitled project" spellcheck="false" autocomplete="off" aria-label="Project title">
+      <button id="btn-project-more" class="btn more-btn" aria-label="More actions">⋯</button>
       <button id="btn-present" class="btn gold" title="Open the live presentation mode for this set">▶ Present</button>
       <button id="btn-export-project-cho" class="btn" title="Download the combined set as one ChordPro file">.cho</button>
       <button id="btn-print-project" class="btn" title="Print or save the combined set as PDF">Print set</button>
@@ -136,32 +137,45 @@
       </div>
 
       <!-- project workspace -->
-      <div class="ws project-ws" id="projectview" hidden>
-        <section class="card list project-src" aria-label="Project setlist">
-          <div class="hd"><h2>Setlist</h2><span id="project-hint" class="chip"></span></div>
-          <div id="entry-list"></div>
-          <div>
-            <p class="lab">Add songs</p>
-            <div class="tiles">
-              <button class="tile" id="btn-import-project-pdf" title="Select one or more PDFs"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path><path d="M12 11v6m-3-3 3 3 3-3"></path></svg><b>Import PDF</b><span>Detect the chords and make the song editable</span></button>
-              <button class="tile" id="btn-ocr-project-pdf" title="Force OCR via the local Unlimited-OCR-2 service"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"></path><path d="M8 12h8"></path></svg><b>OCR PDF</b><span>For scans and photos of sheets</span></button>
-              <button class="tile" id="btn-attach-pdf" title="Attach the original PDF pages unedited"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17.5a2 2 0 0 1-3-3l7.5-7.5"></path></svg><b>Attach as-is</b><span>Keep the PDF exactly as it is</span></button>
-              <button class="tile" id="btn-pcloud-project" title="Pick files straight from your pCloud"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"></path></svg><b>pCloud</b><span>Pick files straight from your cloud</span></button>
+      <div class="ws project-ws" id="projectview" data-ptab="songs" hidden>
+        <div class="proj-left">
+        <section class="card list project-src" aria-label="Songs">
+          <div class="hd"><h2>Songs</h2><span id="project-hint" class="chip"></span></div>
+          <div id="entry-list" class="stack"></div>
+          <p class="note">Nothing is kept after you leave. Save the project to keep it.</p>
+          <div class="proj-meta">
+            <div>
+              <p class="lab">Projects <span id="project-count"></span></p>
+              <ul id="project-list"></ul>
+            </div>
+            <div class="set-foot">
+              <span id="save-state" class="save-state" data-dirty="false"><i></i><b>Not saved</b></span>
+              <button id="btn-delete" class="btn ghost danger sm">Delete</button>
             </div>
           </div>
+        </section>
+        <section class="card add-card" aria-label="Add songs">
+          <p class="lab">Add songs</p>
           <div>
-            <p class="lab">Projects <span id="project-count"></span></p>
-            <ul id="project-list"></ul>
-          </div>
-          <div class="set-foot">
-            <span id="save-state" class="save-state" data-dirty="false"><i></i><b>Not saved</b></span>
-            <button id="btn-delete" class="btn ghost danger sm">Delete</button>
+            <div class="tiles">
+              <button class="tile" id="btn-import-project-pdf" title="Select one or more PDFs"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path><path d="M12 11v6m-3-3 3 3 3-3"></path></svg><b>Import PDF</b><span>Detect chords</span></button>
+              <button class="tile" id="btn-ocr-project-pdf" title="Force OCR via the local Unlimited-OCR-2 service"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"></path><path d="M8 12h8"></path></svg><b>OCR PDF</b><span>Scans &amp; photos</span></button>
+              <button class="tile" id="btn-attach-pdf" title="Attach the original PDF pages unedited"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17.5a2 2 0 0 1-3-3l7.5-7.5"></path></svg><b>Attach as-is</b><span>Keep PDF as is</span></button>
+              <button class="tile" id="btn-pcloud-project" title="Pick files straight from your pCloud"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"></path></svg><b>pCloud</b><span>From your cloud</span></button>
+            </div>
           </div>
         </section>
-        <section class="desk pv" aria-label="Combined preview">
-          <div class="hd"><h2>Preview</h2><span id="project-meta" class="chip"></span><label class="sw" title="Include a cover page in the set"><span>Cover page</span><input type="checkbox" id="project-cover" checked><i></i></label><label class="sw" title="Show small-print credits (Music & Lyrics by …) under each song"><span>Credits</span><input type="checkbox" id="project-credits" checked><i></i></label></div>
-          <div id="project-preview" class="sheet"></div>
+        </div>
+        <section class="desk pv" aria-label="Preview">
+          <div class="hd"><h2>Preview</h2><span id="project-meta" class="chip"></span><span class="pv-tools"><label class="sw" title="Include a cover page in the set"><span>Cover page</span><input type="checkbox" id="project-cover" checked><i></i></label><label class="sw" title="Show small-print credits (Music & Lyrics by …) under each song"><span>Credits</span><input type="checkbox" id="project-credits" checked><i></i></label><button id="btn-print-preview" class="btn sm">Print set</button></span></div>
+          <div id="song-pills" class="sp" role="group" aria-label="Songs"></div>
+          <div class="desk-scroll"><div id="project-preview" class="sheet"></div></div>
         </section>
+        <nav id="project-tabs" aria-label="Sections">
+          <button id="ptab-songs" class="tb on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"></path></svg>Songs</button>
+          <button id="ptab-preview" class="tb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg>Preview</button>
+          <button id="ptab-present" class="pill gold"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"></path></svg>Present</button>
+        </nav>
       </div>
     </main>
   </div>
